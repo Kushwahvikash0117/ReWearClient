@@ -1,66 +1,155 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
+import API from "../api/axios";
 
-function ProductDesign() {
-  const [image, setImage] = useState(null);
-  const [color, setColor] = useState('#000000');
+const ProductDesign = () => {
+  const [form, setForm] = useState({
+    title: "",
+    description: "",
+    category: "",
+    size: "",
+    condition: "",
+    tags: "",
+  });
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) setImage(URL.createObjectURL(file));
+  const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // 🔹 Handle text input
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  // 🔹 Handle image upload
+  const handleFileChange = (e) => {
+    setImages([...e.target.files]);
+  };
+
+  // 🔹 Submit
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert('Design submitted!');
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("❌ Please log in first to upload an item.");
+      return;
+    }
+
+    const formData = new FormData();
+    Object.keys(form).forEach((key) => formData.append(key, form[key]));
+    images.forEach((img) => formData.append("images", img));
+
+    try {
+      setLoading(true);
+
+      const res = await API.post("/items/upload", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      alert("✅ Item uploaded successfully!");
+
+      setForm({
+        title: "",
+        description: "",
+        category: "",
+        size: "",
+        condition: "",
+        tags: "",
+      });
+      setImages([]);
+    } catch (err) {
+      alert(err.response?.data?.message || "❌ Upload failed. Try again!");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#FDF4F2] flex items-center justify-center px-4 py-10">
-      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-xl">
-        <h2 className="text-3xl font-bold text-[#D94F4F] text-center mb-6">Create New Design</h2>
+    <div className="min-h-screen bg-[#FDF4F2] px-4 sm:px-6 py-6 sm:py-10 flex items-start justify-center">
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Design Name</label>
-            <input type="text" placeholder="e.g. Summer Tee" className="w-full px-4 py-2 border border-gray-300 rounded-md" required />
-          </div>
+      <form
+        onSubmit={handleSubmit}
+        className="
+          bg-white w-full max-w-sm sm:max-w-md md:max-w-lg
+          p-5 sm:p-7 md:p-8 
+          rounded-xl shadow-md 
+          space-y-4 sm:space-y-5 mb-6
+        "
+      >
+        <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#D94F4F] mb-2">
+          Upload Item
+        </h2>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <textarea rows="3" placeholder="Describe your design..." className="w-full px-4 py-2 border border-gray-300 rounded-md" required />
-          </div>
+        <input
+          name="title"
+          placeholder="Title"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.title}
+          onChange={handleChange}
+          required
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fabric Type</label>
-            <select className="w-full px-4 py-2 border border-gray-300 rounded-md" required>
-              <option value="">Select Fabric</option>
-              <option value="Cotton">Cotton</option>
-              <option value="Linen">Linen</option>
-              <option value="Denim">Denim</option>
-              <option value="Silk">Silk</option>
-            </select>
-          </div>
+        <textarea
+          name="description"
+          placeholder="Description"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.description}
+          onChange={handleChange}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Choose Color</label>
-            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="w-12 h-12 p-1 border border-gray-300 rounded-full" />
-          </div>
+        <input
+          name="category"
+          placeholder="Category"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.category}
+          onChange={handleChange}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Upload Sketch/Design</label>
-            <input type="file" accept="image/*" onChange={handleImageChange} className="block w-full text-sm text-gray-700" />
-            {image && <img src={image} alt="Design Preview" className="mt-4 w-full h-auto rounded-md shadow-sm" />}
-          </div>
+        <input
+          name="size"
+          placeholder="Size"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.size}
+          onChange={handleChange}
+        />
 
-          <div className="text-center">
-            <button type="submit" className="bg-[#D94F4F] hover:bg-[#bf3f3f] text-white px-6 py-2 rounded-full font-semibold">
-              Submit Design
-            </button>
-          </div>
-        </form>
-      </div>
+        <input
+          name="condition"
+          placeholder="Condition"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.condition}
+          onChange={handleChange}
+        />
+
+        <input
+          name="tags"
+          placeholder="Tags (comma separated)"
+          className="w-full p-3 border rounded text-sm sm:text-base"
+          value={form.tags}
+          onChange={handleChange}
+        />
+
+        <input
+          type="file"
+          multiple
+          onChange={handleFileChange}
+          className="block w-full text-sm"
+          accept="image/*"
+        />
+
+        <button
+          type="submit"
+          disabled={loading}
+          className={`w-full text-white py-3 rounded-md text-sm sm:text-base transition 
+            ${loading ? "bg-gray-400" : "bg-[#D94F4F] hover:bg-[#bf3f3f]"}`}
+        >
+          {loading ? "Uploading..." : "Upload"}
+        </button>
+      </form>
     </div>
   );
-}
+};
 
 export default ProductDesign;
